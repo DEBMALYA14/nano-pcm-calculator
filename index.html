@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nano-PCM Property Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --card: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #0088cc;
+    --accent3: #00ffaa;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --label: #94a3b8;
+    --success: #00ffaa;
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+    --glow2: 0 0 40px rgba(0,212,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .header-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--glow);
+  }
+
+  .header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  .header h1 span {
+    color: var(--accent);
+    text-shadow: var(--glow);
+  }
+
+  .header p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 300;
+  }
+
+  /* Selector section */
+  .selector-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s 0.1s ease both;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .dropdown-wrapper {
+    position: relative;
+  }
+
+  select {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 14px 44px 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  select:hover, select:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(0,136,204,0.15);
+  }
+
+  select option {
+    background: var(--card);
+    color: var(--text);
+    padding: 10px;
+  }
+
+  .dropdown-arrow {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+    font-size: 16px;
+  }
+
+  /* Formula display */
+  .formula-box {
+    margin-top: 18px;
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    line-height: 1.8;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .formula-box.visible { display: block; }
+
+  .formula-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Input section */
+  .inputs-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+    display: none;
+    animation: fadeUp 0.4s ease both;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+  }
+
+  .inputs-section.visible { display: block; }
+
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+    margin-top: 4px;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .input-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--label);
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .input-sym {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  .unit-tag {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  input[type="number"] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { opacity: 0; }
+
+  input[type="number"]:hover { border-color: #2a4a6f; }
+
+  input[type="number"]:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(0,136,204,0.15);
+  }
+
+  input[type="number"].error {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239,68,68,0.15);
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 26px;
+    border-radius: 9px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #000;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(0,212,255,0.45);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    color: var(--text);
+    border-color: #2a4a6f;
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* Result section */
+  .result-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    display: none;
+    animation: fadeUp 0.4s ease both;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+  }
+
+  .result-section.visible { display: block; }
+
+  .result-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .result-card {
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), rgba(0,136,204,0.03));
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 12px;
+    padding: 18px;
+    animation: popIn 0.4s ease both;
+    box-shadow: 0 0 20px rgba(0,212,255,0.05);
+  }
+
+  .result-card .rc-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .result-card .rc-sym {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .result-card .rc-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--success);
+    text-shadow: 0 0 20px rgba(0,255,170,0.4);
+    line-height: 1.1;
+    word-break: break-all;
+  }
+
+  .result-card .rc-unit {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .result-card.highlight {
+    border-color: rgba(0,255,170,0.3);
+    background: linear-gradient(135deg, rgba(0,255,170,0.06), rgba(0,212,255,0.03));
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 9px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #f87171;
+    margin-top: 16px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Tooltip */
+  .hint {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    text-align: center;
+    font-size: 10px;
+    line-height: 14px;
+    color: var(--muted);
+    cursor: help;
+    position: relative;
+  }
+
+  .hint:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    background: #1e2d42;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 10;
+    pointer-events: none;
+    font-family: 'DM Sans', sans-serif;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">🔬 Thermal Engineering Tool</div>
+    <h1>Nano-<span>PCM</span> Property Calculator</h1>
+    <p>Effective mixture properties for phase change materials with nanoparticle suspension (φ = volume fraction)</p>
+  </div>
+
+  <!-- Property Selector -->
+  <div class="selector-section">
+    <div class="section-label">01 — Select Property</div>
+    <div class="dropdown-wrapper">
+      <select id="propertySelect" onchange="onPropertyChange()">
+        <option value="">— Choose a property to calculate —</option>
+        <option value="density">① Effective Density  (ρ_eff)</option>
+        <option value="specific_heat">② Specific Heat Capacity  (c_p,eff)</option>
+        <option value="vol_heat_cap">③ Volumetric Heat Capacity  (ρc_p)_eff</option>
+        <option value="thermal_cond">④ Thermal Conductivity – Maxwell Model  (k_eff)</option>
+        <option value="viscosity">⑤ Viscosity – Brinkman Model  (μ_eff)</option>
+        <option value="thermal_exp">⑥ Thermal Expansion Coefficient  (β_eff)</option>
+        <option value="latent_heat">⑦ Effective Latent Heat  (L_eff)</option>
+        <option value="mass_to_vol">⑧ Mass Fraction → Volume Fraction  (φ)</option>
+      </select>
+      <div class="dropdown-arrow">▾</div>
+    </div>
+    <div class="formula-box" id="formulaBox">
+      <div class="formula-title">Formula</div>
+      <div id="formulaText"></div>
+    </div>
+  </div>
+
+  <!-- Inputs Section -->
+  <div class="inputs-section" id="inputsSection">
+    <div class="section-label">02 — Enter Values</div>
+    <div class="inputs-grid" id="inputsGrid"></div>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="calculate()">⚡ Calculate</button>
+      <button class="btn btn-secondary" onclick="clearInputs()">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div class="result-section" id="resultSection">
+    <div class="section-label">03 — Results</div>
+    <div class="result-cards" id="resultCards"></div>
+  </div>
+
+</div>
+
+<script>
+const PROPS = {
+  density: {
+    formula: "ρ_eff  =  (1 − φ) · ρ_pcm  +  φ · ρ_np",
+    inputs: [
+      { id: "phi",     label: "Volume fraction of nanoparticles", sym: "φ",      unit: "—",      hint: "e.g. 0.05 for 5%" },
+      { id: "rho_pcm", label: "Density of base PCM",               sym: "ρ_pcm",  unit: "kg/m³",  hint: "Pure PCM density" },
+      { id: "rho_np",  label: "Density of nanoparticles",           sym: "ρ_np",   unit: "kg/m³",  hint: "NP material density" },
+    ],
+    calc(v) {
+      const rho = (1 - v.phi) * v.rho_pcm + v.phi * v.rho_np;
+      return [{ label: "Effective Density", sym: "ρ_eff", value: rho.toFixed(4), unit: "kg/m³", highlight: true }];
+    }
+  },
+
+  specific_heat: {
+    formula: "c_p,eff  =  [ (1−φ)·ρ_pcm·c_p,pcm  +  φ·ρ_np·c_p,np ]  /  ρ_eff",
+    inputs: [
+      { id: "phi",     label: "Volume fraction of nanoparticles", sym: "φ",       unit: "—",       hint: "e.g. 0.05 for 5%" },
+      { id: "rho_pcm", label: "Density of base PCM",               sym: "ρ_pcm",   unit: "kg/m³",   hint: "" },
+      { id: "cp_pcm",  label: "Specific heat of base PCM",          sym: "c_p,pcm", unit: "J/kg·K",  hint: "" },
+      { id: "rho_np",  label: "Density of nanoparticles",           sym: "ρ_np",    unit: "kg/m³",   hint: "" },
+      { id: "cp_np",   label: "Specific heat of nanoparticles",     sym: "c_p,np",  unit: "J/kg·K",  hint: "" },
+    ],
+    calc(v) {
+      const rho_eff = (1 - v.phi) * v.rho_pcm + v.phi * v.rho_np;
+      const cp_eff = ((1 - v.phi) * v.rho_pcm * v.cp_pcm + v.phi * v.rho_np * v.cp_np) / rho_eff;
+      return [
+        { label: "Effective Density (intermediate)", sym: "ρ_eff",    value: rho_eff.toFixed(4), unit: "kg/m³"  },
+        { label: "Effective Specific Heat",           sym: "c_p,eff",  value: cp_eff.toFixed(4),  unit: "J/kg·K", highlight: true },
+      ];
+    }
+  },
+
+  vol_heat_cap: {
+    formula: "(ρc_p)_eff  =  (1−φ)·ρ_pcm·c_p,pcm  +  φ·ρ_np·c_p,np",
+    inputs: [
+      { id: "phi",     label: "Volume fraction of nanoparticles", sym: "φ",       unit: "—",       hint: "e.g. 0.05 for 5%" },
+      { id: "rho_pcm", label: "Density of base PCM",               sym: "ρ_pcm",   unit: "kg/m³",   hint: "" },
+      { id: "cp_pcm",  label: "Specific heat of base PCM",          sym: "c_p,pcm", unit: "J/kg·K",  hint: "" },
+      { id: "rho_np",  label: "Density of nanoparticles",           sym: "ρ_np",    unit: "kg/m³",   hint: "" },
+      { id: "cp_np",   label: "Specific heat of nanoparticles",     sym: "c_p,np",  unit: "J/kg·K",  hint: "" },
+    ],
+    calc(v) {
+      const val = (1 - v.phi) * v.rho_pcm * v.cp_pcm + v.phi * v.rho_np * v.cp_np;
+      return [{ label: "Volumetric Heat Capacity", sym: "(ρc_p)_eff", value: val.toFixed(4), unit: "J/m³·K", highlight: true }];
+    }
+  },
+
+  thermal_cond: {
+    formula: "k_eff  =  k_pcm · [ k_np + 2k_pcm − 2φ(k_pcm − k_np) ]  /  [ k_np + 2k_pcm + φ(k_pcm − k_np) ]",
+    inputs: [
+      { id: "phi",   label: "Volume fraction of nanoparticles",    sym: "φ",     unit: "—",      hint: "e.g. 0.05 for 5%" },
+      { id: "k_pcm", label: "Thermal conductivity of base PCM",     sym: "k_pcm", unit: "W/m·K",  hint: "" },
+      { id: "k_np",  label: "Thermal conductivity of nanoparticles",sym: "k_np",  unit: "W/m·K",  hint: "" },
+    ],
+    calc(v) {
+      const num = v.k_np + 2*v.k_pcm - 2*v.phi*(v.k_pcm - v.k_np);
+      const den = v.k_np + 2*v.k_pcm + v.phi*(v.k_pcm - v.k_np);
+      const k_eff = v.k_pcm * (num / den);
+      const pct = ((k_eff - v.k_pcm) / v.k_pcm * 100);
+      return [
+        { label: "Effective Thermal Conductivity", sym: "k_eff", value: k_eff.toFixed(6), unit: "W/m·K", highlight: true },
+        { label: "Enhancement over pure PCM",      sym: "Δk%",   value: pct.toFixed(2),   unit: "%" },
+      ];
+    }
+  },
+
+  viscosity: {
+    formula: "μ_eff  =  μ_pcm · (1 − φ)^(−2.5)",
+    inputs: [
+      { id: "phi",    label: "Volume fraction of nanoparticles", sym: "φ",     unit: "—",   hint: "e.g. 0.05 for 5%" },
+      { id: "mu_pcm", label: "Dynamic viscosity of base PCM",     sym: "μ_pcm", unit: "Pa·s", hint: "e.g. 0.001 for water" },
+    ],
+    calc(v) {
+      const mu_eff = v.mu_pcm * Math.pow(1 - v.phi, -2.5);
+      const factor = mu_eff / v.mu_pcm;
+      return [
+        { label: "Effective Viscosity",      sym: "μ_eff",   value: mu_eff.toFixed(6), unit: "Pa·s", highlight: true },
+        { label: "Viscosity increase factor",sym: "μ_eff/μ", value: factor.toFixed(4), unit: "×" },
+      ];
+    }
+  },
+
+  thermal_exp: {
+    formula: "β_eff  ≈  [ (1−φ)·ρ_pcm·β_pcm  +  φ·ρ_np·β_np ]  /  ρ_eff",
+    inputs: [
+      { id: "phi",      label: "Volume fraction of nanoparticles",          sym: "φ",      unit: "—",    hint: "e.g. 0.05 for 5%" },
+      { id: "rho_pcm",  label: "Density of base PCM",                        sym: "ρ_pcm",  unit: "kg/m³",hint: "" },
+      { id: "beta_pcm", label: "Thermal expansion coeff. of base PCM",       sym: "β_pcm",  unit: "1/K",  hint: "e.g. 0.0002" },
+      { id: "rho_np",   label: "Density of nanoparticles",                   sym: "ρ_np",   unit: "kg/m³",hint: "" },
+      { id: "beta_np",  label: "Thermal expansion coeff. of nanoparticles",  sym: "β_np",   unit: "1/K",  hint: "" },
+    ],
+    calc(v) {
+      const rho_eff = (1 - v.phi) * v.rho_pcm + v.phi * v.rho_np;
+      const beta_eff = ((1 - v.phi) * v.rho_pcm * v.beta_pcm + v.phi * v.rho_np * v.beta_np) / rho_eff;
+      return [
+        { label: "Effective Density (intermediate)",     sym: "ρ_eff",  value: rho_eff.toFixed(4),   unit: "kg/m³" },
+        { label: "Effective Thermal Expansion Coeff.",   sym: "β_eff",  value: beta_eff.toExponential(4), unit: "1/K", highlight: true },
+      ];
+    }
+  },
+
+  latent_heat: {
+    formula: "L_eff  ≈  (1 − φ) · L_pcm",
+    inputs: [
+      { id: "phi",   label: "Volume fraction of nanoparticles", sym: "φ",    unit: "—",    hint: "e.g. 0.05 for 5%" },
+      { id: "L_pcm", label: "Latent heat of pure base PCM",      sym: "L_pcm",unit: "J/kg", hint: "Measured value" },
+    ],
+    calc(v) {
+      const L_eff = (1 - v.phi) * v.L_pcm;
+      const red = ((v.L_pcm - L_eff) / v.L_pcm * 100);
+      return [
+        { label: "Effective Latent Heat",       sym: "L_eff", value: L_eff.toFixed(4), unit: "J/kg", highlight: true },
+        { label: "Reduction from pure PCM",     sym: "ΔL%",   value: red.toFixed(2),   unit: "%" },
+      ];
+    }
+  },
+
+  mass_to_vol: {
+    formula: "φ  =  (w/ρ_np)  /  [ w/ρ_np  +  (1−w)/ρ_pcm ]",
+    inputs: [
+      { id: "w",       label: "Mass fraction of nanoparticles", sym: "w",     unit: "—",    hint: "e.g. 0.05 for 5 wt%" },
+      { id: "rho_np",  label: "Density of nanoparticles",       sym: "ρ_np",  unit: "kg/m³",hint: "" },
+      { id: "rho_pcm", label: "Density of base PCM",             sym: "ρ_pcm", unit: "kg/m³",hint: "" },
+    ],
+    calc(v) {
+      const phi = (v.w / v.rho_np) / (v.w / v.rho_np + (1 - v.w) / v.rho_pcm);
+      return [
+        { label: "Volume Fraction",     sym: "φ",    value: phi.toFixed(6),            unit: "—",    highlight: true },
+        { label: "Volume Fraction (%)", sym: "φ (%)",value: (phi * 100).toFixed(4),    unit: "vol%" },
+      ];
+    }
+  },
+};
+
+function onPropertyChange() {
+  const sel = document.getElementById('propertySelect').value;
+  const formulaBox = document.getElementById('formulaBox');
+  const inputsSection = document.getElementById('inputsSection');
+  const resultSection = document.getElementById('resultSection');
+
+  resultSection.classList.remove('visible');
+  hideError();
+
+  if (!sel) {
+    formulaBox.classList.remove('visible');
+    inputsSection.classList.remove('visible');
+    return;
+  }
+
+  const prop = PROPS[sel];
+  document.getElementById('formulaText').textContent = prop.formula;
+  formulaBox.classList.add('visible');
+
+  // Build inputs
+  const grid = document.getElementById('inputsGrid');
+  grid.innerHTML = '';
+  prop.inputs.forEach(inp => {
+    const div = document.createElement('div');
+    div.className = 'input-group';
+    div.innerHTML = `
+      <label>
+        <span class="input-sym">${inp.sym}</span>
+        ${inp.label}
+        ${inp.hint ? `<span class="hint" data-tip="${inp.hint}">?</span>` : ''}
+        <span class="unit-tag">${inp.unit}</span>
+      </label>
+      <input type="number" id="inp_${inp.id}" placeholder="Enter value…" step="any"
+             oninput="this.classList.remove('error')" />
+    `;
+    grid.appendChild(div);
+  });
+
+  inputsSection.classList.add('visible');
+}
+
+function calculate() {
+  const sel = document.getElementById('propertySelect').value;
+  if (!sel) return;
+
+  const prop = PROPS[sel];
+  const vals = {};
+  let hasError = false;
+
+  prop.inputs.forEach(inp => {
+    const el = document.getElementById('inp_' + inp.id);
+    const val = parseFloat(el.value);
+    if (el.value === '' || isNaN(val)) {
+      el.classList.add('error');
+      hasError = true;
+    } else {
+      vals[inp.id] = val;
+    }
+  });
+
+  if (hasError) {
+    showError('⚠ Please fill in all fields with valid numeric values.');
+    return;
+  }
+
+  // Domain checks
+  if (vals.phi !== undefined && (vals.phi < 0 || vals.phi >= 1)) {
+    showError('⚠ Volume fraction φ must be between 0 and 1 (e.g. 0.05 for 5%).');
+    document.getElementById('inp_phi').classList.add('error');
+    return;
+  }
+  if (vals.w !== undefined && (vals.w <= 0 || vals.w >= 1)) {
+    showError('⚠ Mass fraction w must be between 0 and 1 (e.g. 0.05 for 5 wt%).');
+    document.getElementById('inp_w').classList.add('error');
+    return;
+  }
+
+  hideError();
+
+  const results = prop.calc(vals);
+  const container = document.getElementById('resultCards');
+  container.innerHTML = '';
+
+  results.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'result-card' + (r.highlight ? ' highlight' : '');
+    card.style.animationDelay = `${i * 0.07}s`;
+    card.innerHTML = `
+      <div class="rc-label">${r.label}</div>
+      <span class="rc-sym">${r.sym}</span>
+      <div class="rc-value">${r.value}</div>
+      <div class="rc-unit">${r.unit}</div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('resultSection').classList.add('visible');
+  document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearInputs() {
+  const sel = document.getElementById('propertySelect').value;
+  if (!sel) return;
+  PROPS[sel].inputs.forEach(inp => {
+    const el = document.getElementById('inp_' + inp.id);
+    if (el) { el.value = ''; el.classList.remove('error'); }
+  });
+  document.getElementById('resultSection').classList.remove('visible');
+  hideError();
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function hideError() {
+  document.getElementById('errorMsg').classList.remove('visible');
+}
+
+// Enter key to calculate
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') calculate();
+});
+</script>
+</body>
+</html>
